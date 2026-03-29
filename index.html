@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Novooi — Bulk produkttagger</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300&family=Courier+Prime:wght@400;700&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0;}
+
+:root{
+  --cream:#F5F1EB;
+  --warm:#FDFCF9;
+  --dark:#1C1A17;
+  --mid:#5C5750;
+  --light:#A89E93;
+  --accent:#8B6F4E;
+  --border:rgba(92,87,80,0.18);
+  --success:#3A6B4A;
+  --success-bg:#EEF5F0;
+  --warn:#8B5E1A;
+  --warn-bg:#FBF4E8;
+  --danger:#7A2828;
+  --danger-bg:#FAF0F0;
+  --tr:180ms ease;
+}
+
+body{background:var(--cream);color:var(--dark);font-family:'Cormorant Garamond',Georgia,serif;min-height:100vh;}
+
+/* ── Layout ── */
+.topbar{background:var(--dark);color:var(--warm);padding:0.85rem 2rem;display:flex;align-items:center;justify-content:space-between;}
+.topbar-brand{font-family:'Courier Prime',monospace;font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;}
+.topbar-badge{font-family:'Courier Prime',monospace;font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);padding:0.25rem 0.65rem;}
+
+.container{max-width:960px;margin:0 auto;padding:2.5rem 2rem;}
+
+/* ── Typography ── */
+h1{font-size:2rem;font-weight:300;letter-spacing:0.01em;margin-bottom:0.4rem;}
+h2{font-size:1.3rem;font-weight:400;margin-bottom:1.25rem;}
+h3{font-family:'Courier Prime',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--light);margin-bottom:0.75rem;}
+p.lead{font-size:1.05rem;color:var(--mid);line-height:1.6;margin-bottom:2rem;}
+
+/* ── Step indicator ── */
+.steps{display:flex;gap:0;margin-bottom:2.5rem;border:1px solid var(--border);}
+.step{flex:1;padding:0.65rem 1rem;font-family:'Courier Prime',monospace;font-size:0.68rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--light);border-right:1px solid var(--border);text-align:center;transition:background var(--tr),color var(--tr);}
+.step:last-child{border-right:none;}
+.step.active{background:var(--dark);color:var(--warm);}
+.step.done{background:var(--success-bg);color:var(--success);}
+
+/* ── Cards / Panels ── */
+.panel{background:var(--warm);border:1px solid var(--border);padding:2rem;margin-bottom:1.5rem;}
+.panel-title{font-family:'Courier Prime',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--light);margin-bottom:1.25rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border);}
+
+/* ── Form elements ── */
+.field{margin-bottom:1.25rem;}
+.field label{display:block;font-family:'Courier Prime',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--mid);margin-bottom:0.4rem;}
+.field input,.field textarea,.field select{
+  width:100%;background:var(--cream);border:1px solid var(--border);
+  color:var(--dark);font-family:'Cormorant Garamond',serif;font-size:1rem;
+  padding:0.6rem 0.9rem;outline:none;transition:border-color var(--tr);
+}
+.field input:focus,.field textarea:focus{border-color:var(--accent);}
+.field textarea{resize:vertical;min-height:100px;font-size:0.88rem;line-height:1.55;}
+.field small{display:block;font-family:'Courier Prime',monospace;font-size:0.65rem;color:var(--light);margin-top:0.3rem;letter-spacing:0.03em;}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:0.5rem;font-family:'Courier Prime',monospace;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.09em;padding:0.65rem 1.5rem;cursor:pointer;border:1px solid;transition:background var(--tr),color var(--tr),border-color var(--tr);}
+.btn:disabled{opacity:0.35;cursor:not-allowed;}
+.btn-primary{background:var(--dark);border-color:var(--dark);color:var(--warm);}
+.btn-primary:not(:disabled):hover{background:var(--accent);border-color:var(--accent);}
+.btn-secondary{background:transparent;border-color:var(--accent);color:var(--accent);}
+.btn-secondary:not(:disabled):hover{background:var(--accent);color:var(--warm);}
+.btn-ghost{background:transparent;border-color:var(--border);color:var(--mid);}
+.btn-ghost:not(:disabled):hover{border-color:var(--mid);}
+.btn-danger{background:transparent;border-color:var(--danger-bg);color:var(--danger);}
+.btn-sm{padding:0.35rem 0.85rem;font-size:0.65rem;}
+
+/* ── Tags input area ── */
+.taxonomy-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;}
+.tax-group{}
+.tax-group h4{font-family:'Courier Prime',monospace;font-size:0.68rem;text-transform:uppercase;letter-spacing:0.09em;color:var(--accent);margin-bottom:0.5rem;}
+.tag-pills{display:flex;flex-wrap:wrap;gap:0.3rem;}
+.tag-pill{display:inline-flex;align-items:center;gap:0.3rem;background:var(--cream);border:1px solid var(--border);color:var(--mid);font-family:'Courier Prime',monospace;font-size:0.65rem;letter-spacing:0.04em;padding:0.2rem 0.55rem;}
+.tag-pill button{background:none;border:none;cursor:pointer;color:var(--light);font-size:0.75rem;line-height:1;padding:0;transition:color var(--tr);}
+.tag-pill button:hover{color:var(--danger);}
+.add-tag-row{display:flex;gap:0.4rem;margin-top:0.5rem;}
+.add-tag-row input{flex:1;background:var(--cream);border:1px solid var(--border);color:var(--dark);font-family:'Courier Prime',monospace;font-size:0.68rem;padding:0.28rem 0.5rem;outline:none;}
+.add-tag-row input:focus{border-color:var(--accent);}
+.add-tag-row button{background:none;border:1px solid var(--border);color:var(--mid);font-family:'Courier Prime',monospace;font-size:0.68rem;padding:0.28rem 0.6rem;cursor:pointer;}
+.add-tag-row button:hover{border-color:var(--accent);color:var(--accent);}
+
+/* ── Progress ── */
+.progress-wrap{margin-bottom:1.5rem;}
+.progress-bar-bg{background:var(--border);height:3px;position:relative;}
+.progress-bar-fill{background:var(--accent);height:3px;transition:width 400ms ease;width:0%;}
+.progress-stats{display:flex;justify-content:space-between;margin-top:0.5rem;font-family:'Courier Prime',monospace;font-size:0.68rem;color:var(--light);}
+.log-window{background:var(--dark);color:#9D9590;font-family:'Courier Prime',monospace;font-size:0.68rem;line-height:1.7;padding:1rem;max-height:160px;overflow-y:auto;letter-spacing:0.02em;}
+.log-ok{color:#6BAE82;}
+.log-err{color:#D07070;}
+.log-info{color:#9B8F6B;}
+
+/* ── Review table ── */
+.review-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:0.75rem;}
+.review-stats{font-family:'Courier Prime',monospace;font-size:0.7rem;color:var(--mid);}
+.review-stats span{color:var(--dark);font-weight:700;}
+.review-filters{display:flex;gap:0.4rem;}
+.filter-btn{background:none;border:1px solid var(--border);color:var(--mid);font-family:'Courier Prime',monospace;font-size:0.65rem;padding:0.28rem 0.75rem;cursor:pointer;letter-spacing:0.05em;transition:background var(--tr),color var(--tr),border-color var(--tr);}
+.filter-btn.active{background:var(--dark);color:var(--warm);border-color:var(--dark);}
+
+.review-table{width:100%;border-collapse:collapse;}
+.review-table th{font-family:'Courier Prime',monospace;font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--light);text-align:left;padding:0.6rem 0.75rem;border-bottom:1px solid var(--border);font-weight:400;}
+.review-table td{padding:0.75rem;border-bottom:1px solid var(--border);vertical-align:top;}
+.review-table tr:hover td{background:rgba(247,244,238,0.5);}
+.review-table tr.skipped td{opacity:0.4;}
+
+.prod-name-cell{font-size:0.95rem;font-weight:400;line-height:1.3;color:var(--dark);}
+.prod-id{font-family:'Courier Prime',monospace;font-size:0.62rem;color:var(--light);margin-top:0.2rem;}
+.prod-existing{display:flex;flex-wrap:wrap;gap:0.25rem;margin-top:0.35rem;}
+
+.suggested-tags{display:flex;flex-wrap:wrap;gap:0.28rem;}
+.stag{display:inline-flex;align-items:center;gap:0.25rem;font-family:'Courier Prime',monospace;font-size:0.63rem;letter-spacing:0.03em;padding:0.2rem 0.5rem;border:1px solid;cursor:pointer;transition:all var(--tr);}
+.stag.accepted{background:var(--success-bg);border-color:rgba(58,107,74,0.3);color:var(--success);}
+.stag.rejected{background:transparent;border-color:var(--border);color:var(--light);text-decoration:line-through;}
+.stag:hover{opacity:0.75;}
+
+.row-actions{display:flex;gap:0.35rem;flex-wrap:wrap;}
+
+/* ── Status badges ── */
+.badge{display:inline-block;font-family:'Courier Prime',monospace;font-size:0.6rem;letter-spacing:0.06em;padding:0.18rem 0.5rem;text-transform:uppercase;}
+.badge-pending{background:var(--warn-bg);color:var(--warn);}
+.badge-done{background:var(--success-bg);color:var(--success);}
+.badge-skip{background:var(--cream);color:var(--light);border:1px solid var(--border);}
+
+/* ── Summary / Apply ── */
+.apply-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem;}
+.stat-card{background:var(--warm);border:1px solid var(--border);padding:1.25rem;}
+.stat-card .num{font-size:2rem;font-weight:300;line-height:1;}
+.stat-card .lbl{font-family:'Courier Prime',monospace;font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--light);margin-top:0.3rem;}
+
+.apply-log{margin-top:1.5rem;}
+
+/* ── Utility ── */
+.hidden{display:none!important;}
+.flex-row{display:flex;align-items:center;gap:0.75rem;}
+.spacer{flex:1;}
+.text-muted{color:var(--mid);}
+.mono{font-family:'Courier Prime',monospace;font-size:0.75rem;}
+.section-divider{border:none;border-top:1px solid var(--border);margin:2rem 0;}
+.alert{padding:0.9rem 1.1rem;border:1px solid;font-family:'Courier Prime',monospace;font-size:0.72rem;line-height:1.5;letter-spacing:0.02em;margin-bottom:1rem;}
+.alert-warn{background:var(--warn-bg);border-color:rgba(139,94,26,0.25);color:var(--warn);}
+.alert-info{background:#EEF3FA;border-color:rgba(30,70,130,0.2);color:#1E4682;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-brand">Novooi &nbsp;/&nbsp; Intern verktøy</div>
+  <div class="topbar-badge">Bulk produkttagger</div>
+</div>
+
+<div class="container">
+
+  <div style="margin-bottom:2.5rem;">
+    <h1>Bulk produkttagger</h1>
+    <p class="lead">Henter produkter fra WooCommerce, klassifiserer dem med Claude, og skriver godkjente tagger tilbake — i bulk.</p>
+  </div>
+
+  <div class="steps" id="stepNav">
+    <div class="step active" data-step="1">1 &nbsp;·&nbsp; Oppsett</div>
+    <div class="step" data-step="2">2 &nbsp;·&nbsp; Taksonomi</div>
+    <div class="step" data-step="3">3 &nbsp;·&nbsp; Analyser</div>
+    <div class="step" data-step="4">4 &nbsp;·&nbsp; Gjennomgå</div>
+    <div class="step" data-step="5">5 &nbsp;·&nbsp; Skriv til WC</div>
+  </div>
+
+  <!-- ══ STEP 1: CONFIG ══════════════════════════════════════════════════════ -->
+  <div id="screen-1">
+    <div class="panel">
+      <div class="panel-title">WooCommerce REST API</div>
+      <div class="alert alert-warn">
+        ⚠ &nbsp;Sørg for at WooCommerce REST API er aktivert og at CORS er tillatt for dette domenet. Gå til <strong>WP Admin → WooCommerce → Innstillinger → Avansert → REST API</strong> for å opprette nøkler.
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Butikk-URL</label>
+          <input type="url" id="wcUrl" placeholder="https://novooi.com" />
+          <small>Inkluder ikke /wp-json — bare rot-URL</small>
+        </div>
+        <div class="field">
+          <label>Consumer Key</label>
+          <input type="text" id="wcKey" placeholder="ck_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off"/>
+        </div>
+      </div>
+      <div class="field">
+        <label>Consumer Secret</label>
+        <input type="password" id="wcSecret" placeholder="cs_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off"/>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Claude API</div>
+      <div class="alert alert-info">
+        🔑 &nbsp;API-nøkkelen lagres kun i nettleserminnet og sendes direkte til Anthropic — den passerer ikke noen server.
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Claude API-nøkkel</label>
+          <input type="password" id="claudeKey" placeholder="sk-ant-api03-..." autocomplete="off"/>
+        </div>
+        <div class="field">
+          <label>Produkter per batch (Claude)</label>
+          <input type="number" id="batchSize" value="8" min="3" max="15"/>
+          <small>Lavere = tregere men mer stabil. Anbefalt: 6–10.</small>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Maks produkter å analysere</label>
+          <input type="number" id="maxProducts" value="100" min="10" max="2000"/>
+          <small>Start med 100 for test, øk til 1000+ for full kjøring.</small>
+        </div>
+        <div class="field">
+          <label>Forsinkelse mellom batches (ms)</label>
+          <input type="number" id="batchDelay" value="800" min="300" max="3000"/>
+          <small>Unngår rate-limiting. Anbefalt: 600–1200 ms.</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex-row">
+      <div class="spacer"></div>
+      <button class="btn btn-primary" onclick="goToStep2()">Neste: Definer taksonomi →</button>
+    </div>
+  </div>
+
+  <!-- ══ STEP 2: TAXONOMY ════════════════════════════════════════════════════ -->
+  <div id="screen-2" class="hidden">
+    <div class="panel">
+      <div class="panel-title">Taksonomi — hvilke tagger skal Claude bruke?</div>
+      <p style="font-size:0.95rem;color:var(--mid);line-height:1.6;margin-bottom:1.5rem;">
+        Claude vil kun bruke tagger fra disse listene. Legg til eller fjern tagger som passer Novoois sortiment. Du kan alltid justere etterpå.
+      </p>
+      <div class="taxonomy-grid" id="taxonomyGrid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Instruksjoner til Claude (valgfritt)</div>
+      <div class="field">
+        <label>Tilleggsregler</label>
+        <textarea id="extraInstructions" placeholder="F.eks: Novooi selger premium norsk og nordisk design. Vær konservativ — bare tag produkter du er sikker på. Unngå tagger som ikke er åpenbart relevante."
+>Novooi er en norsk premium interiør- og designbutikk. Vær konservativ med tagging — bruk kun tagger du er sikker på passer. Et produkt trenger ikke tagger fra alle kategorier. Hopp over tagger som bare er mulige, ikke åpenbare.</textarea>
+      </div>
+    </div>
+
+    <div class="flex-row">
+      <button class="btn btn-ghost" onclick="goToStep(1)">← Tilbake</button>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" onclick="goToStep3()">Start analyse →</button>
+    </div>
+  </div>
+
+  <!-- ══ STEP 3: ANALYZE ════════════════════════════════════════════════════ -->
+  <div id="screen-3" class="hidden">
+    <div class="panel">
+      <div class="panel-title">Analyse pågår</div>
+      <div class="progress-wrap">
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+        <div class="progress-stats">
+          <span id="progressLabel">Forbereder…</span>
+          <span id="progressPct">0 %</span>
+        </div>
+      </div>
+      <div class="log-window" id="logWindow"></div>
+    </div>
+    <div class="flex-row" style="margin-top:1rem;">
+      <button class="btn btn-ghost btn-sm" id="pauseBtn" onclick="togglePause()">⏸ Pause</button>
+      <button class="btn btn-ghost btn-sm" id="stopBtn" onclick="stopAnalysis()">⏹ Stopp</button>
+      <div class="spacer"></div>
+      <span class="mono text-muted" id="etaLabel"></span>
+    </div>
+  </div>
+
+  <!-- ══ STEP 4: REVIEW ══════════════════════════════════════════════════════ -->
+  <div id="screen-4" class="hidden">
+    <div class="review-toolbar">
+      <div class="review-stats">
+        Totalt <span id="rv-total">0</span> produkter &nbsp;·&nbsp;
+        <span id="rv-accepted" style="color:var(--success)">0</span> godkjent &nbsp;·&nbsp;
+        <span id="rv-skipped" style="color:var(--light)">0</span> hoppet over
+      </div>
+      <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+        <div class="review-filters">
+          <button class="filter-btn active" onclick="setFilter('all',this)">Alle</button>
+          <button class="filter-btn" onclick="setFilter('pending',this)">Venter</button>
+          <button class="filter-btn" onclick="setFilter('accepted',this)">Godkjent</button>
+          <button class="filter-btn" onclick="setFilter('skipped',this)">Hoppet over</button>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="acceptAll()">Godkjenn alle</button>
+      </div>
+    </div>
+
+    <div class="panel" style="padding:0;overflow:hidden;">
+      <table class="review-table">
+        <thead>
+          <tr>
+            <th style="width:28%">Produkt</th>
+            <th style="width:16%">Eksisterende tagger</th>
+            <th style="width:38%">AI-forslag &nbsp;<span style="font-style:normal;text-transform:none;letter-spacing:0;">(klikk for å toggle)</span></th>
+            <th style="width:18%">Handling</th>
+          </tr>
+        </thead>
+        <tbody id="reviewBody"></tbody>
+      </table>
+    </div>
+
+    <div class="flex-row" style="margin-top:1.5rem;">
+      <button class="btn btn-ghost" onclick="goToStep(3)">← Analyser flere</button>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" onclick="goToStep5()">Skriv til WooCommerce →</button>
+    </div>
+  </div>
+
+  <!-- ══ STEP 5: APPLY ═══════════════════════════════════════════════════════ -->
+  <div id="screen-5" class="hidden">
+    <div class="apply-summary">
+      <div class="stat-card"><div class="num" id="sum-products">0</div><div class="lbl">Produkter</div></div>
+      <div class="stat-card"><div class="num" id="sum-tags">0</div><div class="lbl">Nye tagger totalt</div></div>
+      <div class="stat-card"><div class="num" id="sum-done">0</div><div class="lbl">Skrevet</div></div>
+      <div class="stat-card"><div class="num" id="sum-errors">0</div><div class="lbl">Feil</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Skriver tagger til WooCommerce</div>
+      <div class="progress-wrap">
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="applyFill"></div></div>
+        <div class="progress-stats">
+          <span id="applyLabel">Klar til å starte</span>
+          <span id="applyPct">0 %</span>
+        </div>
+      </div>
+      <div class="log-window" id="applyLog"></div>
+    </div>
+
+    <div class="flex-row" style="margin-top:1rem;" id="applyControls">
+      <button class="btn btn-ghost" onclick="goToStep(4)">← Tilbake til gjennomgang</button>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" id="applyBtn" onclick="applyTags()">Skriv tagger nå</button>
+    </div>
+
+    <div id="applyDone" class="hidden" style="margin-top:2rem;">
+      <div class="alert" style="background:var(--success-bg);border-color:rgba(58,107,74,0.3);color:var(--success);font-size:0.85rem;">
+        ✓ &nbsp;Alle tagger er skrevet til WooCommerce. Husk å tøm eventuell cache i WordPress/Cloudflare.
+      </div>
+      <button class="btn btn-secondary" onclick="location.reload()">Start ny kjøring</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let cfg = {};
+let taxonomy = {
+  'Stil':        ['skandinavisk','minimalistisk','industriell','klassisk','moderne','bohemsk','rustikk','art-deco','wabi-sabi'],
+  'Materiale':   ['tre','metall','messing','kopper','keramikk','glass','tekstil','lin','bomull','ull','rotting','bambus','marmor','betong','lær','sandstein'],
+  'Rom':         ['stue','soverom','kjøkken','bad','gang','kontor','utendørs','barnerom','spisestue'],
+  'Farge / tone':['hvit','sort','grå','beige','naturlig','varm','kald','fargerik','nude'],
+  'Produkt-egenskap':['dimbar','batteridrevet','sammenleggbar','justerbar','håndlaget','bærekraftig','serie'],
+};
+
+let results = [];   // {id, name, existingTags, suggested:[{label,accepted}], status:'pending'|'accepted'|'skipped'}
+let isPaused = false;
+let isStopped = false;
+let currentFilter = 'all';
+
+// ═══════════════════════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════════════════════
+function goToStep(n) {
+  document.querySelectorAll('[id^="screen-"]').forEach(s=>s.classList.add('hidden'));
+  document.getElementById('screen-'+n).classList.remove('hidden');
+  document.querySelectorAll('.step').forEach(s=>{
+    const sn = parseInt(s.dataset.step);
+    s.classList.toggle('active', sn===n);
+    s.classList.toggle('done', sn<n);
+  });
+}
+
+function goToStep2() {
+  cfg.wcUrl    = document.getElementById('wcUrl').value.trim().replace(/\/+$/,'');
+  cfg.wcKey    = document.getElementById('wcKey').value.trim();
+  cfg.wcSecret = document.getElementById('wcSecret').value.trim();
+  cfg.claudeKey= document.getElementById('claudeKey').value.trim();
+  cfg.batchSize= parseInt(document.getElementById('batchSize').value)||8;
+  cfg.maxProducts = parseInt(document.getElementById('maxProducts').value)||100;
+  cfg.batchDelay  = parseInt(document.getElementById('batchDelay').value)||800;
+
+  if(!cfg.wcUrl||!cfg.wcKey||!cfg.wcSecret||!cfg.claudeKey) {
+    alert('Fyll inn alle felt før du fortsetter.'); return;
+  }
+  renderTaxonomy();
+  goToStep(2);
+}
+
+function goToStep3() {
+  cfg.extraInstructions = document.getElementById('extraInstructions').value.trim();
+  collectTaxonomy();
+  goToStep(3);
+  runAnalysis();
+}
+
+function goToStep5() {
+  const accepted = results.filter(r=>r.status==='accepted'&&r.suggested.some(t=>t.accepted));
+  if(!accepted.length){alert('Ingen produkter med godkjente tagger å skrive.');return;}
+  const totalTags = accepted.reduce((s,r)=>s+r.suggested.filter(t=>t.accepted).length,0);
+  document.getElementById('sum-products').textContent = accepted.length;
+  document.getElementById('sum-tags').textContent     = totalTags;
+  document.getElementById('sum-done').textContent     = '0';
+  document.getElementById('sum-errors').textContent   = '0';
+  goToStep(5);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TAXONOMY UI
+// ═══════════════════════════════════════════════════════════════
+function renderTaxonomy() {
+  const grid = document.getElementById('taxonomyGrid');
+  grid.innerHTML='';
+  for(const [group, tags] of Object.entries(taxonomy)){
+    const div = document.createElement('div');
+    div.className='tax-group';
+    div.dataset.group=group;
+    div.innerHTML=`<h4>${group}</h4><div class="tag-pills" id="pills-${group.replace(/\W/g,'_')}"></div>
+    <div class="add-tag-row">
+      <input placeholder="Ny tagg…" id="newtag-${group.replace(/\W/g,'_')}"/>
+      <button onclick="addTag('${group}')">+</button>
+    </div>`;
+    grid.appendChild(div);
+    tags.forEach(t=>addPill(group,t));
+  }
+}
+
+function addPill(group,tag){
+  const id='pills-'+group.replace(/\W/g,'_');
+  const c=document.getElementById(id);
+  if(!c)return;
+  if([...c.querySelectorAll('.tag-pill')].some(p=>p.dataset.tag===tag))return;
+  const pill=document.createElement('span');
+  pill.className='tag-pill';pill.dataset.tag=tag;
+  pill.innerHTML=`${tag}<button onclick="removePill('${group}','${tag}')" title="Fjern">×</button>`;
+  c.appendChild(pill);
+  if(!taxonomy[group].includes(tag)) taxonomy[group].push(tag);
+}
+
+function addTag(group){
+  const inp=document.getElementById('newtag-'+group.replace(/\W/g,'_'));
+  const val=inp.value.trim().toLowerCase();
+  if(!val)return;
+  addPill(group,val);inp.value='';
+}
+
+function removePill(group,tag){
+  const id='pills-'+group.replace(/\W/g,'_');
+  const pill=document.querySelector(`#${id} [data-tag="${tag}"]`);
+  if(pill)pill.remove();
+  taxonomy[group]=(taxonomy[group]||[]).filter(t=>t!==tag);
+}
+
+function collectTaxonomy(){
+  for(const [group] of Object.entries(taxonomy)){
+    const id='pills-'+group.replace(/\W/g,'_');
+    const pills=document.querySelectorAll(`#${id} .tag-pill`);
+    taxonomy[group]=[...pills].map(p=>p.dataset.tag).filter(Boolean);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ANALYSIS
+// ═══════════════════════════════════════════════════════════════
+async function runAnalysis(){
+  isStopped=false;isPaused=false;results=[];
+  log('Henter produkter fra WooCommerce…','info');
+
+  let products=[];
+  try{ products = await fetchAllProducts(); }
+  catch(e){ log('FEIL: '+e.message,'err');return; }
+
+  log(`Hentet ${products.length} produkter. Starter analyse med Claude…`,'ok');
+
+  const batches=[];
+  for(let i=0;i<products.length;i+=cfg.batchSize) batches.push(products.slice(i,i+cfg.batchSize));
+
+  let done=0;
+  const startTime=Date.now();
+
+  for(let bi=0;bi<batches.length;bi++){
+    if(isStopped){log('Analyse stoppet av bruker.','info');break;}
+    while(isPaused)await sleep(500);
+
+    const batch=batches[bi];
+    log(`Batch ${bi+1}/${batches.length}: analyserer ${batch.length} produkter…`,'info');
+
+    try{
+      const batchResults = await analyzeBatch(batch);
+      results.push(...batchResults);
+      done+=batch.length;
+      const pct=Math.round(done/products.length*100);
+      setProgress(pct,`${done}/${products.length} produkter analysert`);
+      const elapsed=(Date.now()-startTime)/1000;
+      const rate=done/elapsed;
+      const remaining=Math.round((products.length-done)/rate);
+      document.getElementById('etaLabel').textContent=`ca. ${fmtSec(remaining)} igjen`;
+      log(`Batch ${bi+1} ferdig — ${batchResults.length} produkter tagget.`,'ok');
+    } catch(e){
+      log(`Batch ${bi+1} FEIL: ${e.message}`,'err');
+    }
+
+    if(bi<batches.length-1) await sleep(cfg.batchDelay);
+  }
+
+  setProgress(100,'Analyse fullført');
+  log(`Ferdig! ${results.length} produkter analysert.`,'ok');
+  setTimeout(()=>{ renderReview(); goToStep(4); },800);
+}
+
+async function fetchAllProducts(){
+  let all=[],page=1;
+  const perPage=50;
+  while(all.length<cfg.maxProducts){
+    const url=`${cfg.wcUrl}/wp-json/wc/v3/products?per_page=${perPage}&page=${page}&status=publish&consumer_key=${encodeURIComponent(cfg.wcKey)}&consumer_secret=${encodeURIComponent(cfg.wcSecret)}`;
+    const r=await fetch(url);
+    if(!r.ok) throw new Error(`WC API svarte ${r.status}: ${await r.text()}`);
+    const data=await r.json();
+    if(!data.length)break;
+    all.push(...data);
+    if(data.length<perPage)break;
+    page++;
+  }
+  return all.slice(0,cfg.maxProducts);
+}
+
+async function analyzeBatch(batch){
+  const allTags=Object.values(taxonomy).flat();
+  const taxJson=JSON.stringify(taxonomy,null,0);
+
+  const productList=batch.map(p=>{
+    const cats=(p.categories||[]).map(c=>c.name).join(', ');
+    const existTags=(p.tags||[]).map(t=>t.name).join(', ');
+    const desc=stripHtml(p.description||p.short_description||'').slice(0,300);
+    return `ID:${p.id} | Navn: ${p.name} | Kategorier: ${cats||'–'} | Eksist.tagger: ${existTags||'–'} | Beskrivelse: ${desc||'–'}`;
+  }).join('\n');
+
+  const systemPrompt=`Du er en intern tagger for Novooi – norsk premium interiørbutikk. 
+Din oppgave: analyser produkter og tildel relevante tagger kun fra den gitte taksonomien.
+
+TAKSONOMI (bruk kun disse):
+${taxJson}
+
+${cfg.extraInstructions?'TILLEGGSREGLER:\n'+cfg.extraInstructions+'\n':''}
+Returner KUN et JSON-array uten markdown-kodeblokker eller forklaringer:
+[
+  {"id": 123, "tags": ["skandinavisk", "tre", "stue"]},
+  {"id": 456, "tags": ["minimalistisk"]}
+]
+
+Regler:
+- Returner nøyaktig én rad per produkt, med produktets ID
+- Bruk kun tagger som faktisk finnes i taksonomien over
+- Sett tom array hvis ingen tagger passer tydelig
+- Ikke inkluder tagger produktet allerede har (disse er oppgitt i Eksist.tagger)`;
+
+  const body=JSON.stringify({
+    model:'claude-sonnet-4-20250514',
+    max_tokens:1000,
+    system:systemPrompt,
+    messages:[{role:'user',content:productList}]
+  });
+
+  const r=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','x-api-key':cfg.claudeKey,'anthropic-version':'2023-06-01'},
+    body
+  });
+  if(!r.ok){const t=await r.text();throw new Error(`Claude API ${r.status}: ${t}`);}
+  const data=await r.json();
+  let text=(data.content||[]).map(c=>c.text||'').join('');
+  text=text.replace(/```json\s*/gi,'').replace(/```/g,'').trim();
+
+  let tagMap=[];
+  try{tagMap=JSON.parse(text);}catch(e){throw new Error('Klarte ikke parse JSON fra Claude: '+text.slice(0,200));}
+
+  const allTagsSet=new Set(Object.values(taxonomy).flat());
+
+  return batch.map(p=>{
+    const row=tagMap.find(r=>String(r.id)===String(p.id));
+    const suggestedTags=(row?.tags||[]).filter(t=>allTagsSet.has(t));
+    const existing=(p.tags||[]).map(t=>t.name);
+    return {
+      id:p.id,
+      name:p.name,
+      existingTags:existing,
+      existingTagIds:(p.tags||[]).map(t=>t.id),
+      suggested:suggestedTags.map(t=>({label:t,accepted:true})),
+      status:suggestedTags.length?'pending':'skipped'
+    };
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// REVIEW
+// ═══════════════════════════════════════════════════════════════
+function renderReview(){
+  updateReviewStats();
+  renderReviewTable();
+}
+
+function renderReviewTable(){
+  const body=document.getElementById('reviewBody');
+  body.innerHTML='';
+  const filtered=results.filter(r=>{
+    if(currentFilter==='all')return true;
+    return r.status===currentFilter;
+  });
+  if(!filtered.length){
+    body.innerHTML='<tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--light);font-family:\'Courier Prime\',monospace;font-size:0.75rem;">Ingen produkter i denne visningen.</td></tr>';
+    return;
+  }
+  filtered.forEach(r=>{
+    const tr=document.createElement('tr');
+    if(r.status==='skipped')tr.className='skipped';
+
+    const badge=r.status==='pending'?'<span class="badge badge-pending">Venter</span>':
+                 r.status==='skipped'?'<span class="badge badge-skip">Hoppet over</span>':
+                 '<span class="badge badge-done">Godkjent</span>';
+
+    const existPills=r.existingTags.length
+      ?r.existingTags.map(t=>`<span style="font-family:'Courier Prime',monospace;font-size:0.6rem;color:var(--light);background:var(--cream);border:1px solid var(--border);padding:0.15rem 0.4rem;">${t}</span>`).join('')
+      :'<span style="color:var(--light);font-size:0.8rem;font-style:italic;">ingen</span>';
+
+    const suggestedHtml=r.suggested.length
+      ?r.suggested.map((t,i)=>`<span class="stag ${t.accepted?'accepted':'rejected'}" onclick="toggleTag(${r.id},${i})">${t.accepted?'✓ ':''}${t.label}</span>`).join('')
+      :'<span style="color:var(--light);font-style:italic;font-size:0.88rem;">Ingen forslag</span>';
+
+    tr.innerHTML=`
+      <td>
+        <div class="prod-name-cell">${r.name}</div>
+        <div class="prod-id">#${r.id}</div>
+      </td>
+      <td><div class="prod-existing">${existPills}</div></td>
+      <td><div class="suggested-tags">${suggestedHtml}</div></td>
+      <td>
+        <div>${badge}</div>
+        <div class="row-actions" style="margin-top:0.5rem;">
+          ${r.status!=='accepted'&&r.suggested.length?`<button class="btn btn-secondary btn-sm" onclick="setRowStatus(${r.id},'accepted')">✓</button>`:''}
+          ${r.status!=='skipped'?`<button class="btn btn-ghost btn-sm" onclick="setRowStatus(${r.id},'skipped')">Hopp</button>`:''}
+          ${r.status==='skipped'?`<button class="btn btn-ghost btn-sm" onclick="setRowStatus(${r.id},'pending')">Angre</button>`:''}
+        </div>
+      </td>`;
+    body.appendChild(tr);
+  });
+}
+
+function toggleTag(productId,tagIndex){
+  const r=results.find(p=>p.id===productId);
+  if(!r)return;
+  r.suggested[tagIndex].accepted=!r.suggested[tagIndex].accepted;
+  updateReviewStats();
+  renderReviewTable();
+}
+
+function setRowStatus(productId,status){
+  const r=results.find(p=>p.id===productId);
+  if(!r)return;
+  r.status=status;
+  if(status==='accepted')r.suggested.forEach(t=>t.accepted=true);
+  updateReviewStats();
+  renderReviewTable();
+}
+
+function acceptAll(){
+  results.forEach(r=>{
+    if(r.suggested.length){r.status='accepted';r.suggested.forEach(t=>t.accepted=true);}
+  });
+  updateReviewStats();renderReviewTable();
+}
+
+function setFilter(f,btn){
+  currentFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderReviewTable();
+}
+
+function updateReviewStats(){
+  const accepted=results.filter(r=>r.status==='accepted').length;
+  const skipped=results.filter(r=>r.status==='skipped').length;
+  document.getElementById('rv-total').textContent=results.length;
+  document.getElementById('rv-accepted').textContent=accepted;
+  document.getElementById('rv-skipped').textContent=skipped;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// APPLY
+// ═══════════════════════════════════════════════════════════════
+async function applyTags(){
+  document.getElementById('applyBtn').disabled=true;
+  const toWrite=results.filter(r=>r.status==='accepted'&&r.suggested.some(t=>t.accepted));
+  let done=0,errors=0;
+  const applyLog=document.getElementById('applyLog');
+
+  for(const r of toWrite){
+    const newTagNames=r.suggested.filter(t=>t.accepted).map(t=>t.label);
+    // Merge with existing tag IDs + new tag names (WC will create new tags automatically)
+    const tagPayload=[
+      ...r.existingTagIds.map(id=>({id})),
+      ...newTagNames.map(n=>({name:n}))
+    ];
+
+    try{
+      const url=`${cfg.wcUrl}/wp-json/wc/v3/products/${r.id}?consumer_key=${encodeURIComponent(cfg.wcKey)}&consumer_secret=${encodeURIComponent(cfg.wcSecret)}`;
+      const res=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({tags:tagPayload})});
+      if(!res.ok){const t=await res.text();throw new Error(`HTTP ${res.status}: ${t.slice(0,120)}`);}
+      done++;
+      applyLogLine(`✓ #${r.id} ${r.name} — [${newTagNames.join(', ')}]`,'ok');
+    }catch(e){
+      errors++;
+      applyLogLine(`✗ #${r.id} ${r.name}: ${e.message}`,'err');
+    }
+
+    const pct=Math.round((done+errors)/toWrite.length*100);
+    document.getElementById('applyFill').style.width=pct+'%';
+    document.getElementById('applyLabel').textContent=`${done+errors}/${toWrite.length} produkter`;
+    document.getElementById('applyPct').textContent=pct+'%';
+    document.getElementById('sum-done').textContent=done;
+    document.getElementById('sum-errors').textContent=errors;
+
+    await sleep(120);
+  }
+
+  applyLogLine(`Fullført: ${done} skrevet, ${errors} feil.`,errors?'err':'ok');
+  document.getElementById('applyDone').classList.remove('hidden');
+}
+
+function applyLogLine(msg,type){
+  const d=document.getElementById('applyLog');
+  const span=document.createElement('div');
+  span.className=type==='ok'?'log-ok':type==='err'?'log-err':'log-info';
+  span.textContent=msg;
+  d.appendChild(span);
+  d.scrollTop=d.scrollHeight;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PAUSE / STOP
+// ═══════════════════════════════════════════════════════════════
+function togglePause(){
+  isPaused=!isPaused;
+  document.getElementById('pauseBtn').textContent=isPaused?'▶ Fortsett':'⏸ Pause';
+  log(isPaused?'Pause…':'Fortsetter…','info');
+}
+function stopAnalysis(){
+  isStopped=true;
+  log('Stopper etter nåværende batch…','info');
+  setTimeout(()=>{renderReview();goToStep(4);},1200);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════
+function log(msg,type=''){
+  const w=document.getElementById('logWindow');
+  const d=document.createElement('div');
+  d.className=type==='ok'?'log-ok':type==='err'?'log-err':'log-info';
+  d.textContent=`[${timestamp()}] ${msg}`;
+  w.appendChild(d);w.scrollTop=w.scrollHeight;
+}
+function setProgress(pct,label){
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('progressLabel').textContent=label;
+  document.getElementById('progressPct').textContent=pct+'%';
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function timestamp(){return new Date().toTimeString().slice(0,8);}
+function fmtSec(s){if(s<60)return s+'s';return Math.floor(s/60)+'m '+Math.round(s%60)+'s';}
+function stripHtml(html){return html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();}
+</script>
+</body>
+</html>
